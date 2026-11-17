@@ -19,6 +19,9 @@ is Windows-only.
   * Mouse charge-warning threshold, save to onboard memory, restore defaults
   * Firmware versions (mouse + receiver), battery voltage
 * **`hastectl`** CLI for scripting (`hastectl battery --json`, `hastectl dpi set 2 1600`, …).
+* **Firmware updates without Windows:** `hastectl fw flash <HyperX updater .exe> --yes`
+  flashes the receiver using HyperX's own update protocol
+  ([docs/FIRMWARE-UPDATE.md](docs/FIRMWARE-UPDATE.md)).
 
 Everything is written to the mouse's onboard memory, so settings work on any
 computer without the app running.

@@ -48,6 +48,7 @@ read opcodes **and** as the normal acknowledgement for most write opcodes ✅.
 | `50`/`50 05` bytes 12–19 | `<pid2 lo/hi> <vid lo/hi> <ver2 ×4>` | Second component: dongle `038E` v0.1.0.3, mouse `058E` v1.0.0.4 ✅. NGENUITY also enumerates `PID_038E&MI_01` / `PID_058E&MI_01`, so this is probably the bootloader / update-mode identity 🔬 |
 | — | USB `bcdDevice` | Same version as the `50` fw field, one nibble per part: `0x4106` = 4.1.0.6 ✅; also embedded in each `.sfw` image's device descriptor 🔬 (see RESEARCH §5) |
 | `50 03` | full settings dump (see below) | ✅ |
+| `a2 10` | `a2 10 04 00 <4 version bytes>` | App version as in the `.sfw` header (`f1 06 41 01` = 4.1.0.6) ✅. Update commands `a0`/`a1` are in [FIRMWARE-UPDATE.md](FIRMWARE-UPDATE.md) |
 | `50 04` | `50 04 00 01 01` | unknown, constant ✅ |
 | `51` | heartbeat / battery (see below) | ✅ |
 | `52` | LED "direct" settings | `[7]` brightness, `[8..10]` RGB ✅ |
