@@ -38,6 +38,9 @@ permissions: the app talks to the mouse's vendor HID interface directly.
 
 * When the mouse is idle it sleeps and stops answering; the app shows the last
   known battery level and refreshes automatically when you move the mouse.
+* Idle cost is close to zero: sleep/wake, DPI and charge changes are pushed by
+  the dongle, so the app only reads the battery every 5 minutes (every minute
+  while charging) on a coalescable timer, and nothing redraws in the background.
 * Firmware "shortcut" button actions (Task Manager, Win+X, …) send Windows key
   combos. On macOS, map a keyboard key or a macro instead.
 

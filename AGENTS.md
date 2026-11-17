@@ -34,3 +34,7 @@ HASTE_SNAPSHOT=/tmp/snap .build/debug/HasteBar   # render UI to PNGs, then quit
 6. Never commit vendor firmware images or other proprietary binaries.
 7. Encoders must stay byte-identical to the NGenuity captures covered in
    `Tests/HasteKitTests/ProtocolTests.swift`.
+8. Keep the menu-bar app's idle cost near zero (≲1 wake-up/s in
+   `top -stats cpu,idlew,power`): no relative-time text or always-running
+   `TimelineView`s, no short polling loops (rely on `FF 03` pushes), and only
+   assign `@Observable` state when the value changed.

@@ -21,7 +21,9 @@ final class MouseStore {
     private(set) var receiver: FirmwareInfo?
     private(set) var mouseFirmware: FirmwareInfo?
     private(set) var battery: BatteryStatus?
-    private(set) var batteryUpdated: Date?
+    /// Last battery % seen (survives relaunch so the menu bar has a value
+    /// before the mouse answers).
+    private(set) var cachedBatteryPercent: Int?
     var dpi: DPISettings?
     private(set) var polling: PollingRate?
     private(set) var buttons: [PhysicalButton: ButtonAction] = [:]
@@ -42,7 +44,8 @@ final class MouseStore {
 
     let mouse: HasteMouse
     private let defaults = UserDefaults.standard
-    private var pollTask: Task<Void, Never>?
+    @ObservationIgnored private var pollTimer: Timer?
+    @ObservationIgnored private var lastCheck = Date.distantPast
     private var dpiApplyTask: Task<Void, Never>?
     private var lightingApplyTask: Task<Void, Never>?
     private var lowBatteryNotified = false
@@ -67,6 +70,7 @@ final class MouseStore {
         notifyThreshold = defaults.integer(forKey: Keys.notifyThreshold)
         notifyFullyCharged = defaults.bool(forKey: Keys.notifyFull)
         macros = Self.loadMacros(defaults.data(forKey: Keys.macros))
+        cachedBatteryPercent = defaults.object(forKey: Keys.cachedBattery) as? Int
         lighting = (defaults.data(forKey: Keys.lighting)).flatMap { try? JSONDecoder().decode(LightingConfig.self, from: $0) }
             ?? .factoryDefault
 
@@ -74,17 +78,18 @@ final class MouseStore {
             guard let self else { return }
             self.isWired = ep.isWired
             self.connection = .connecting
+            self.startPolling()
             Task { await self.refreshAll() }
         }
         mouse.transport.onDetach = { [weak self] in
             self?.connection = .disconnected
+            self?.stopPolling()
         }
         mouse.transport.onUnsolicited = { [weak self] bytes in
             guard let self, let e = HasteProtocol.parseEvent(bytes) else { return }
             self.handle(e)
         }
         if notifyLowBattery { requestNotificationPermission() }
-        startPolling()
     }
 
     var isReady: Bool { connection == .ready }
@@ -101,33 +106,48 @@ final class MouseStore {
 
     // MARK: - Refresh
 
+    /// Battery is re-read every 5 min on battery, every minute while charging
+    /// (so "fully charged" is noticed promptly). Sleep/wake, DPI-button and
+    /// charge-state changes are pushed by the dongle (`FF 03`), so nothing
+    /// else needs polling. A generous timer tolerance lets macOS coalesce the
+    /// wake-up with other work.
+    private static let batteryInterval: TimeInterval = 300
+    private static let chargingInterval: TimeInterval = 60
+
     private func startPolling() {
-        pollTask?.cancel()
-        pollTask = Task { [weak self] in
-            while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 15_000_000_000)
-                await self?.periodicCheck()
-            }
+        guard pollTimer == nil else { return }
+        let t = Timer(timeInterval: Self.chargingInterval, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.periodicCheck() }
         }
+        t.tolerance = 20
+        RunLoop.main.add(t, forMode: .common)
+        pollTimer = t
     }
 
-    /// Every 15 s: ask the dongle whether the mouse is awake (cheap, answered
-    /// locally); re-read the battery at most once a minute.
-    private func periodicCheck() async {
+    private func stopPolling() {
+        pollTimer?.invalidate()
+        pollTimer = nil
+    }
+
+    private func periodicCheck() {
         guard mouse.isAttached else { return }
-        do {
-            let link = try await mouse.link()
-            if link == .wireless(awake: false) {
-                connection = .asleep
-                return
+        let charging = connection == .ready && (battery.map { $0.charge != .discharging } ?? false)
+        let interval = charging ? Self.chargingInterval : Self.batteryInterval
+        guard Date().timeIntervalSince(lastCheck) >= interval - 30 else { return }
+        lastCheck = Date()
+        Task {
+            do {
+                if connection != .ready {
+                    // Safety net in case a wake push was missed; `46` is answered by the dongle itself.
+                    if try await mouse.link() != .wireless(awake: false) { await refreshAll() }
+                } else {
+                    try await readBattery()
+                }
+            } catch HasteError.timeout {
+                if !isWired { connection = .asleep }
+            } catch {
+                // transient — keep last known values
             }
-            if connection != .ready {
-                await refreshAll()
-            } else if (batteryUpdated.map { Date().timeIntervalSince($0) > 55 } ?? true) {
-                try await readBattery()
-            }
-        } catch {
-            // transient — keep last known values
         }
     }
 
@@ -180,14 +200,15 @@ final class MouseStore {
 
     private func readBattery() async throws {
         let b = try await mouse.battery()
-        battery = b
-        batteryUpdated = Date()
-        defaults.set(b.percent, forKey: Keys.cachedBattery)
+        lastCheck = Date()
+        // Only touch observed state when it changed, so the menu-bar label
+        // isn't re-rendered for identical readings.
+        if b != battery { battery = b }
+        if b.percent != cachedBatteryPercent {
+            cachedBatteryPercent = b.percent
+            defaults.set(b.percent, forKey: Keys.cachedBattery)
+        }
         evaluateNotifications(b)
-    }
-
-    func refreshBatteryNow() {
-        Task { try? await readBattery() }
     }
 
     private func handle(_ e: DeviceEvent) {
@@ -427,9 +448,5 @@ final class MouseStore {
         return Dictionary(uniqueKeysWithValues: dict.compactMap { k, v in
             UInt8(k).flatMap(PhysicalButton.init(rawValue:)).map { ($0, v) }
         })
-    }
-
-    var cachedBatteryPercent: Int? {
-        battery?.percent ?? (defaults.object(forKey: Keys.cachedBattery) as? Int)
     }
 }

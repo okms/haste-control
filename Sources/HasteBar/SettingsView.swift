@@ -96,7 +96,7 @@ struct StatusBar: View {
                 Text(err).lineLimit(2)
             } else if let t = store.lastSaved {
                 Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)
-                Text("Saved to the mouse's onboard memory \(t, style: .relative) ago")
+                Text("Saved to the mouse's onboard memory at \(t, style: .time)")
             } else {
                 Text("Changes are written to the mouse immediately and stored onboard.")
             }
@@ -319,7 +319,8 @@ struct LightingPreview: View {
     let config: LightingConfig
     var body: some View {
         let frames = LightingEncoder.frames(for: config)
-        TimelineView(.animation) { ctx in
+        // Static effects get a paused timeline, so nothing redraws at display rate.
+        TimelineView(.animation(minimumInterval: 0.025, paused: frames.count <= 1 || config.effect == .fade)) { ctx in
             // The firmware's frame period is not known exactly; ~25 ms/frame looks close.
             let idx = frames.count <= 1 ? 0 : Int(ctx.date.timeIntervalSinceReferenceDate / 0.025) % frames.count
             let c = config.effect == .fade ? config.primary.scaled(percent: config.brightness) : frames[idx]

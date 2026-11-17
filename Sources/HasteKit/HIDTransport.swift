@@ -40,6 +40,7 @@ public final class HIDTransport {
     private let buffer = UnsafeMutablePointer<UInt8>.allocate(capacity: HasteProtocol.packetLength)
     private var waiter: (id: Int, match: ([UInt8]) -> Bool, cont: CheckedContinuation<[UInt8], Error>)?
     private var nextWaiterID = 0
+    private var waiterTimeout: Task<Void, Never>?
     private var queueTail: Task<Void, Never>?
     private var lastWrite = Date.distantPast
     /// Minimum spacing between packets (small safety margin for the radio link).
@@ -111,6 +112,8 @@ public final class HIDTransport {
         trace?("<- " + bytes.hexTrimmed)
         if let w = waiter, w.match(bytes) {
             waiter = nil
+            waiterTimeout?.cancel()
+            waiterTimeout = nil
             w.cont.resume(returning: bytes)
             return
         }
@@ -118,6 +121,8 @@ public final class HIDTransport {
     }
 
     private func failWaiter(_ error: Error) {
+        waiterTimeout?.cancel()
+        waiterTimeout = nil
         if let w = waiter { waiter = nil; w.cont.resume(throwing: error) }
     }
 
@@ -150,8 +155,9 @@ public final class HIDTransport {
                     cont.resume(throwing: error)
                     return
                 }
-                Task { @MainActor in
+                self.waiterTimeout = Task { @MainActor in
                     try? await Task.sleep(nanoseconds: UInt64(timeout * 1_000_000_000))
+                    guard !Task.isCancelled else { return }
                     if let w = self.waiter, w.id == id {
                         self.waiter = nil
                         w.cont.resume(throwing: HasteError.timeout(op))

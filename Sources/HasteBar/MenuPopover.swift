@@ -117,9 +117,6 @@ struct BatteryCard: View {
                     Text(pct == nil ? "Shown once the mouse wakes" : "Last known level")
                         .font(.caption).foregroundStyle(.secondary)
                 }
-                if let t = store.batteryUpdated {
-                    Text("Updated \(t, style: .relative) ago").font(.caption2).foregroundStyle(.tertiary)
-                }
             }
             Spacer()
         }

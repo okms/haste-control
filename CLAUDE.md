@@ -53,6 +53,13 @@ HASTE_SNAPSHOT=/tmp/snap .build/debug/HasteBar   # render popover + every settin
 
 ## Conventions
 
+* Menu-bar idle cost must stay near zero (measure with
+  `top -l 2 -s 60 -pid $(pgrep -f "Haste Control.app/Contents/MacOS/HasteBar") -stats cpu,idlew,power`,
+  target ≲1 wake-up/s). No `style: .relative` dates or always-running
+  `TimelineView`s (they keep ticking in the hidden popover), no short polling
+  loops — rely on the dongle's `FF 03` pushes; only assign `@Observable`
+  state when the value actually changed.
+
 * Never commit HyperX firmware images (`*.sfw`, `*.bin` are git-ignored).
 * Any new opcode or field: verify on hardware with `hastectl raw` / `hxprobe`,
   add a test, and document it in `docs/PROTOCOL.md` with ✅/📼/🔬 provenance.
