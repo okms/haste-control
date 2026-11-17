@@ -56,6 +56,7 @@ HASTE_SNAPSHOT=/tmp/snap .build/debug/HasteBar   # render popover + every settin
   and it stays there until a full update completes. Only `hastectl fw flash` may send it.
 * Latest firmware (checked 2026-11-17): mouse **1.1.0.7** (NGENUITY Legacy 2.38),
   dongle **4.1.0.7** (standalone updater only; NGENUITY bundles 4.1.0.6). See RESEARCH §5.
+  The dongle here is on 4.1.0.7, flashed natively with `hastectl fw flash` (docs/FIRMWARE-UPDATE.md).
 
 ## Conventions
 

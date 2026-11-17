@@ -114,9 +114,11 @@ Conclusions:
   of the tool and is offered as a rollback.
 * TechPowerUp's 2022 review called 1.1.0.7 / 4.1.0.6 "the latest firmware",
   which reflects the NGENUITY view.
-* Installed here: mouse 1.1.0.7 ✅ current, dongle 4.1.0.6 ⚠️ one release behind
-  4.1.0.7. Not flashed: flashing needs Windows (or reverse-engineering the
-  `FWUpdater.dll` bootloader protocol), and the user has not asked for it.
+* Installed here: mouse 1.1.0.7 ✅ current. The dongle was 4.1.0.6 and was
+  updated to **4.1.0.7 from macOS** on 2026-11-17 with the reverse-engineered
+  bootloader protocol (`hastectl fw flash`, see
+  [FIRMWARE-UPDATE.md](FIRMWARE-UPDATE.md)). CrossOver/Wine couldn't do it,
+  because Wine's macOS HID bus only exposes joysticks and gamepads.
 
 ## Not yet confirmed
 

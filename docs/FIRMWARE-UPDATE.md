@@ -66,14 +66,14 @@ the status at `[4..5]` 🔬.
 | Packet | Side | Meaning |
 |---|---|---|
 | `a2 10` | app | version → `a2 10 04 00 f1 06 41 01` (4.1.0.6) ✅ |
-| `a0 ea 5a a5` | app, BL | arm the update session (RAM flag) → `a0 ea 03 00 ec ac` ✅ |
+| `a0 ea 5a a5` | app, BL | arm the update session (RAM flag) → app `a0 ea 03 00 ec ac`, bootloader `a0 ea 02 00 ec ac` ✅ |
 | `a0 da 5a a5` | app, BL | disarm → `a0 da 03 00 ec ac` ✅ |
 | `a0 e3 5a a5 02` | ? | query used by FWUpdater (`0x10001260`), not needed 🔬 |
 | `a1 00 4b b4 94 10 98 27 24 10 00 01` | app | **enter bootloader**, only while armed. The app copies the 28-byte settings record at flash `0x1000`, sets word `+0x10` to `0xFFFFFFFF`, erases and rewrites that page, then resets (`AIRCR`). No reply. 🔬 (app `0xD0BC`) |
-| `a1 03 06 00 01 03 02 01 4d 04` | BL | erase application → `ec ac` 🔬 |
-| `a1 04 <i lo> <i hi> <60 bytes>` | BL | program chunk *i* → `ec ac` 🔬 |
-| `a1 07 02 00 <crc lo> <crc hi>` | BL | verify; the reply echoes the CRC at `[6..7]` 🔬 |
-| `a1 02 69 96 77 66 22 33 88 99 dd cc` | BL | mark the app valid and start it → `ec ac` 🔬 |
+| `a1 03 06 00 01 03 02 01 4d 04` | BL | erase application → `a1 03 02 00 ec ac` ✅ |
+| `a1 04 <i lo> <i hi> <60 bytes>` | BL | program chunk *i* → `a1 04 04 00 ec ac <i lo> <i hi>` ✅ |
+| `a1 07 02 00 <crc lo> <crc hi>` | BL | verify → `a1 07 04 00 ec ac <crc lo> <crc hi>` ✅ |
+| `a1 02 69 96 77 66 22 33 88 99 dd cc` | BL | mark the app valid and start it → `a1 02 02 00 ec ac`, then it re-enumerates as the app ✅ |
 
 The application's command table at `0x1349C` also contains `a2 13 01`,
 `a2 13 02` (FICR device ID) and `a1 13`. The update doesn't need them.
@@ -96,6 +96,10 @@ bootloader stays active (no wireless) until an update completes. Recovery:
 re-run `hastectl fw flash … --yes` (it resumes from step 4) or HyperX's
 Windows updater. The mouse keeps working over its USB-C cable meanwhile.
 
+The bootloader enumerates as `03F0:038E` with its vendor interface on usage
+page **`0xFF13`** (the app uses `0xFF00`) and 64-byte reports ✅. Pairing and the
+mouse's settings survive the update ✅.
+
 ## 5. Usage
 
 ```bash
@@ -114,4 +118,9 @@ given.
 * 2026-11-17: `fw info` decodes every official image (dongle 4106/4107,
   mouse 1106/1107) byte-identically to the independent Python decode
   (4107: 41,484 B, 692 chunks, CRC `B533`). `fw probe` and `fw handshake`
-  behave as predicted ✅. The bootloader path is not yet exercised.
+  behave as predicted ✅.
+* 2026-11-17: **dongle flashed 4.1.0.6 → 4.1.0.7 from macOS** with
+  `hastectl fw flash …4107.exe --yes` in 7 s: enter-BL → `038E` after
+  about 1 s, erase, 692 chunks, CRC `B533` echoed, activate, app back with
+  `a2 10` = `01 07 41 01` and USB bcdDevice `0x4107`. The mouse re-linked by
+  itself and every setting was unchanged ✅.
