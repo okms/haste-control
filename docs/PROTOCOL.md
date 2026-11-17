@@ -45,6 +45,8 @@ read opcodes **and** as the normal acknowledgement for most write opcodes ✅.
 | `46` | `46 00 00 01 <awake>` | Connection: byte3 `01` = wireless (byte4 1 = mouse awake/linked, 0 = asleep); `02` = wired ✅ |
 | `50` | `50 00 00 3c <pid lo/hi> <vid lo/hi> <fw ×4> …"HyperX Pulsefire Haste Wireless"` | **Dongle/receiver** info. fw bytes 8–11 little-endian → `06 00 01 04` = 4.1.0.6 ✅ |
 | `50 05` | same layout as `50` | **Mouse** info via the link: PID `048E`, fw `07 00 01 01` = 1.1.0.7 ✅ (undocumented elsewhere) |
+| `50`/`50 05` bytes 12–19 | `<pid2 lo/hi> <vid lo/hi> <ver2 ×4>` | Second component: dongle `038E` v0.1.0.3, mouse `058E` v1.0.0.4 ✅. NGENUITY also enumerates `PID_038E&MI_01` / `PID_058E&MI_01`, so this is probably the bootloader / update-mode identity 🔬 |
+| — | USB `bcdDevice` | Same version as the `50` fw field, one nibble per part: `0x4106` = 4.1.0.6 ✅; also embedded in each `.sfw` image's device descriptor 🔬 (see RESEARCH §5) |
 | `50 03` | full settings dump (see below) | ✅ |
 | `50 04` | `50 04 00 01 01` | unknown, constant ✅ |
 | `51` | heartbeat / battery (see below) | ✅ |

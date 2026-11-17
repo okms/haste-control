@@ -14,7 +14,7 @@ for the original Pulsefire Haste **Wireless** (model PF002, 4P5D7AA/4P5D8AA).
 | `docs/PROTOCOL.md` | **Authoritative protocol reference** — update it when you learn something |
 | `docs/RESEARCH.md` | Sources, firmware decryption method, verification log |
 | `tools/hxprobe.swift` | Minimal raw-packet prober (`swift tools/hxprobe.swift "51" "50 05"`) |
-| `tools/firmware/` | `.sfw` decryptor (XOR-250 → Intel HEX → bin) and pcapng dumper |
+| `tools/firmware/` | `.sfw` decryptor (XOR-250 → Intel HEX → bin), pcapng dumper, `sfwextract.py` (pull `.sfw` + version out of NGENUITY installers / standalone updaters) |
 | `scripts/build-app.sh` | Builds `dist/Haste Control.app` + `dist/hastectl` (`--install` → /Applications) |
 
 ## Build / test
@@ -48,6 +48,8 @@ HASTE_SNAPSHOT=/tmp/snap .build/debug/HasteBar   # render popover + every settin
   dongle pushes `FF 03 …` when the mouse wakes.
 * Writes are RAM-only until `DE FF` (save all) / `DE 03` (save DPI).
 * `DF AA 00` is a factory reset found in firmware — never send it casually.
+* Latest firmware (checked 2026-11-17): mouse **1.1.0.7** (NGENUITY Legacy 2.38),
+  dongle **4.1.0.7** (standalone updater only; NGENUITY bundles 4.1.0.6). See RESEARCH §5.
 
 ## Conventions
 

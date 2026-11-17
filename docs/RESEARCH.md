@@ -25,7 +25,7 @@ firmware written by Primax on the Nordic SDK (`main_ptx_with_usb.c`,
 | [evan-razzaque/open-pulsefire-haste](https://github.com/evan-razzaque/open-pulsefire-haste) | Protocol notes + NGenuity USBPcap captures **for this exact mouse** (polling, DPI, LED, buttons, macros) |
 | [santeri3700/hyperx_pulsefire_dart_reverse_engineering](https://github.com/santeri3700/hyperx_pulsefire_dart_reverse_engineering) | The original "NGenuity2" protocol notes for the Pulsefire Dart; the `D1` low-battery threshold opcode came from here |
 | [radoslavchobanov/hyperx-pulsefire-battery](https://github.com/radoslavchobanov/hyperx-pulsefire-battery) | Linux tray app for the Dart, useful as a UX reference |
-| [Perchanxe/HyperX-PulsefireHaste-Range-Fix](https://github.com/Perchanxe/HyperX-PulsefireHaste-Range-Fix) | Stock mouse (`03F0048E_STOCK.sfw`, fw 1.1.0.6) and dongle (`03F0028EMCU_STOCK.sfw`, fw 4.1.0.7) firmware images |
+| [Perchanxe/HyperX-PulsefireHaste-Range-Fix](https://github.com/Perchanxe/HyperX-PulsefireHaste-Range-Fix) | Mouse (`03F0048E_STOCK.sfw`, fw 1.1.0.6) and dongle (`03F0028EMCU_STOCK.sfw`, fw 4.1.0.7) images — byte-identical to HyperX's standalone updaters (see §5) |
 | [OpenRGB issue #2592](https://gitlab.com/CalcProgrammer1/OpenRGB/-/issues/2592) | Confirms ID and the NGenuity feature set (lighting modes, brightness, charge warning) — no captures |
 
 ## 3. Firmware decryption
@@ -78,6 +78,45 @@ sends raw packets. Results on the attached mouse (fw 1.1.0.7, dongle 4.1.0.6):
 * `56 <btn>` returns an empty header even with a macro stored — macro
   read-back needs other parameters (unknown)
 * All test changes were restored (lighting off, forward = Forward)
+
+## 5. Firmware versions and where HyperX ships them (2026-11-17)
+
+HyperX ships PF002 firmware through two Windows-only channels. Every image
+below was extracted with `tools/firmware/sfwextract.py`, which also reads the
+version from the USB device descriptor's `bcdDevice` inside the image. Its
+nibbles are the version that `50`/`50 05` report (live dongle: `ioreg`
+bcdDevice `0x4106`, `50` → 4.1.0.6).
+
+| Source | Mouse `03F0048E` | Dongle `03F0028E` |
+|---|---|---|
+| NGENUITY Legacy **2.38.0.0** (`files.hyperx.com/software-installers/Ngenuity_Installer/…_2.38.0.0.exe`, modified 2026-06-22; the last build that supports this mouse) | **1.1.0.7** (`5d550275…`) | 4.1.0.6 (`ff62c26b…`) |
+| NGENUITY Legacy 2.33.0.0 (2025-08-14) | 1.1.0.7 (identical) | 4.1.0.6 (identical) |
+| NGENUITY 2.0.2 / 3.2.0 (2025+ line, 2026-11-12) | — not supported | — |
+| [Support centre: mouse firmware](https://supportcenter.hyperx.com/articles/pulsefire-haste-wireless/hyperx-pulsefire-haste-wireless-mouse-firmware-update/68d6903e1498c079f6b0f6f2) `…Mouse_Firmware_Update_v1106.zip` (exe built 2021-11-16) | 1.1.0.6 (`1e4e0d51…`) | |
+| [Support centre: dongle firmware](https://supportcenter.hyperx.com/articles/pulsefire-haste-wireless/hyperx-pulsefire-haste-wireless-dongle-firmware-update/68d690257579af534d675468) `…Dongle_Firmware_Update_v4107.zip` (exe built 2022-02-17, “Improved macro keys reliability”) | | **4.1.0.7** (`01478007…`) |
+| Same page, `…Dongle_Firmware_Updater_4106.exe` (tool v0.0.1.5, built 2022-04-25, “only use this if you experience issues with 4107”) | | 4.1.0.6 (identical to NGENUITY) |
+
+Standalone updaters are at
+`https://files.hyperx.com/Firmware_Updates/Mice/Pulsefire_Haste_Wireless/`.
+Each exe keeps the `.sfw` in PE resource `RAR/140`: a 24-byte header
+(`u32` sfw length, 0, 0, two more lengths, compressed length) followed by one
+zlib stream that starts with the `.sfw`. Flashing goes through `FWUpdater.dll`
+(`FWU_Update(path, cb)`), as the Range-Fix scripts show.
+
+Conclusions:
+
+* **Mouse 1.1.0.7 is the newest build anywhere.** NGENUITY ships it, and the
+  support centre only offers the older 1.1.0.6.
+* **Dongle 4.1.0.7 is the newest build.** NGENUITY never picked it up and still
+  bundles 4.1.0.6. A dongle that was only ever updated by NGENUITY (like the one
+  here) stays on 4.1.0.6. 4107 is 528 bytes larger than 4106 (several inserted
+  code blocks), consistent with the macro fix. The 4106 updater is a later build
+  of the tool and is offered as a rollback.
+* TechPowerUp's 2022 review called 1.1.0.7 / 4.1.0.6 "the latest firmware",
+  which reflects the NGENUITY view.
+* Installed here: mouse 1.1.0.7 ✅ current, dongle 4.1.0.6 ⚠️ one release behind
+  4.1.0.7. Not flashed: flashing needs Windows (or reverse-engineering the
+  `FWUpdater.dll` bootloader protocol), and the user has not asked for it.
 
 ## Not yet confirmed
 
