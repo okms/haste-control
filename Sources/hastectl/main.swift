@@ -19,6 +19,7 @@ usage: hastectl <command> [args]
   save                       write all settings to onboard memory
   watch                      print unsolicited events (Ctrl-C to stop)
   raw <hex bytes…>           send a raw packet, print the reply
+  fw …                       firmware info / probe / flash (see `hastectl fw`)
   --trace                    (any position) print every packet
 """
 
@@ -28,6 +29,7 @@ func run() async -> Int32 {
     let trace = args.contains("--trace")
     args.removeAll { $0 == "--trace" }
     if args.first == "-h" || args.first == "--help" { print(usage); return 0 }
+    if args.first == "fw" { return await firmwareCommand(Array(args.dropFirst()), trace: trace) }
 
     let mouse = HasteMouse()
     if trace { mouse.transport.trace = { FileHandle.standardError.write(($0 + "\n").data(using: .utf8)!) } }
